@@ -118,6 +118,8 @@ TALKS = [
   'TQC 2026, Sherbrooke, Canada.'),
  ('Single-Shot Magic State Factories for Quantum LDPC Codes.',
   'PsiQuantum / University of Sydney Fault-Tolerance Seminar. November 1, 2026.', '[Invited]'),
+ # Title not given yet; None renders the venue line alone.
+ (None, 'Google Quantum Computing Seminar. December 2026.', '[Invited]'),
 ]
 
 
@@ -351,8 +353,9 @@ def render_page(slug, css_v, font_css_v):
         return f' <span class="note">{rest[0]}</span>' if rest and rest[0] else ""
     if LAYOUT in ("block", "hybrid"):
         talks = "\n".join(
-            f'          <li>\n            <div class="talk-title">{t.rstrip(".")}</div>\n'
-            f'            <div class="talk-venue">{v}{talk_note(rest)}</div>\n          </li>'
+            '          <li>\n'
+            + (f'            <div class="talk-title">{t.rstrip(".")}</div>\n' if t else '')
+            + f'            <div class="talk-venue">{v}{talk_note(rest)}</div>\n          </li>'
             for t, v, *rest in reversed(TALKS))
     else:
         talks = "\n".join(
