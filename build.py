@@ -118,8 +118,8 @@ TALKS = [
   'TQC 2026, Sherbrooke, Canada.'),
  ('Single-Shot Magic State Factories for Quantum LDPC Codes.',
   'PsiQuantum / University of Sydney Fault-Tolerance Seminar. November 1, 2026.', '[Invited]'),
- # Title not given yet; None renders the venue line alone.
- (None, 'Google Quantum Computing Seminar. December 2026.', '[Invited]'),
+ ('Fault-Tolerant Magic Factories.',
+  'Google Quantum Computing Seminar. December 2026.', '[Invited]'),
 ]
 
 
