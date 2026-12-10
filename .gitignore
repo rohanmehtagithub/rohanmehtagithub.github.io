@@ -7,3 +7,5 @@ static/favicon-options/
 font-demos/
 # OS noise.
 .DS_Store
+# Local-only additions (unannounced papers, talk labels) and the page built from them.
+local_content.py

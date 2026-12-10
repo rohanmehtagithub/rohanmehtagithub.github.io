@@ -7,7 +7,7 @@ is rewritten from the same source, so the versions can never drift apart.
 Fonts are subset from the local TeX Live OTF originals and written as woff2 into
 static/fonts/<slug>/. All of them are OFL-licensed, so shipping them is fine.
 """
-import datetime, hashlib, html as htmllib, json, os, re, shutil, subprocess, sys
+import datetime, hashlib, html as htmllib, json, os, re, runpy, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 TL   = "/usr/local/texlive/2022/texmf-dist/fonts/opentype/public"
@@ -215,7 +215,7 @@ def pub_jsonld(authors, title, href, venue, note):
     return item
 
 
-def jsonld(og_url):
+def jsonld(og_url, pubs=None):
     """schema.org graph: the profile page, the person, and every paper. Search
     engines use it to tell this Rohan Mehta apart from the others and to attach
     the papers to him. Rendered inside a <script> so '</' must be escaped."""
@@ -233,7 +233,7 @@ def jsonld(og_url):
     page = {"@type": "ProfilePage", "@id": SITE_URL, "url": SITE_URL,
             "name": PAGE_TITLE, "description": DESCRIPTION, "inLanguage": "en",
             "mainEntity": person}
-    papers = [pub_jsonld(*p[:5]) for p in reversed(PUBS)]
+    papers = [pub_jsonld(*p[:5]) for p in reversed(pubs or PUBS)]
     graph = {"@context": "https://schema.org", "@graph": [page] + papers}
     return json.dumps(graph, ensure_ascii=False, indent=2).replace("</", "<\\/")
 
@@ -302,16 +302,18 @@ def write_seo_files(page_html):
         '</urlset>\n')
 
 
-def render_page(slug, css_v, font_css_v):
+def render_page(slug, css_v, font_css_v, pubs=None, talks=None):
+    pubs_src = PUBS if pubs is None else pubs
+    talks_src = TALKS if talks is None else talks
     icon_v = vhash(os.path.join(ROOT, "static", "favicon.svg"))
     og_path = os.path.join(ROOT, "static", "og-image.png")
     og_url = f"{SITE_URL}static/og-image.png?v={vhash(og_path)}"
     desc = htmllib.escape(DESCRIPTION, quote=True)
     ptitle = htmllib.escape(PAGE_TITLE, quote=True)
-    ld = jsonld(og_url)
+    ld = jsonld(og_url, pubs_src)
     label, family, title_suffix, is_sans, faces = VARIANTS[slug]
     pubs = []
-    for authors, title, href, venue, note, *rest in reversed(PUBS):
+    for authors, title, href, venue, note, *rest in reversed(pubs_src):
         note_html = f' <span class="note">{note}</span>' if note else ""
         eq_text = rest[0] if rest and rest[0] else '* denotes equal contribution.'
         eq = (f'\n            <div class="eq">{eq_text}</div>'
@@ -356,13 +358,13 @@ def render_page(slug, css_v, font_css_v):
             '          <li>\n'
             + (f'            <div class="talk-title">{t.rstrip(".")}</div>\n' if t else '')
             + f'            <div class="talk-venue">{v}{talk_note(rest)}</div>\n          </li>'
-            for t, v, *rest in reversed(TALKS))
+            for t, v, *rest in reversed(talks_src))
     else:
         talks = "\n".join(
             f'          <li>\n            &ldquo;<span class="title">{t}</span>&rdquo;\n'
             f'            {v}{talk_note(rest)}\n          </li>'
-            for t, v, *rest in reversed(TALKS))
-    talks_section = ("" if not TALKS else
+            for t, v, *rest in reversed(talks_src))
+    talks_section = ("" if not talks_src else
         '\n      <div class="section-group" id="talks">\n'
         '        <h2>Selected talks</h2>\n'
         '        <ul class="talks">\n' + talks + '\n        </ul>\n'
@@ -460,6 +462,31 @@ def render_page(slug, css_v, font_css_v):
 """
 
 
+LOCAL_FILE = os.path.join(ROOT, "local_content.py")
+LOCAL_PAGE = os.path.join(ROOT, "_local.html")
+
+
+def local_lists():
+    """PUBS and TALKS with the additions from local_content.py, which is
+    gitignored. Returns None when that file does not exist."""
+    if not os.path.exists(LOCAL_FILE):
+        return None
+    extra = runpy.run_path(LOCAL_FILE)
+    notes = extra.get("EXTRA_NOTES", {})
+    pubs = []
+    for authors, title, href, venue, note, *rest in PUBS:
+        add = notes.get(title)
+        if add:
+            note = f"{note} {add}" if note else add
+        pubs.append((authors, title, href, venue, note, *rest))
+    pubs += list(extra.get("EXTRA_PUBS", []))
+    talks = list(TALKS) + list(extra.get("EXTRA_TALKS", []))
+    unknown = set(notes) - {p[1] for p in PUBS}
+    if unknown:
+        sys.exit(f"local_content.py: no paper titled {sorted(unknown)}")
+    return pubs, talks
+
+
 def main():
     # Remove pages for variants that were dropped. Only files carrying the
     # build.py marker are touched, so hand-written files are never deleted.
@@ -494,6 +521,18 @@ def main():
         if slug == DEFAULT:
             write_seo_files(html)
         open(os.path.join(ROOT, page), "w").write(html)
+        if slug == DEFAULT:
+            # Local-only version: live page plus local_content.py. Never deployed
+            # (_*.html and local_content.py are gitignored).
+            lists = local_lists()
+            if lists:
+                open(LOCAL_PAGE, "w").write(render_page(
+                    slug, vhash(os.path.join(ROOT, "style.css")),
+                    vhash(os.path.join(ROOT, "static", "fonts", f"{slug}.css")),
+                    pubs=lists[0], talks=lists[1]))
+                print(f"  _local.html        live page + local_content.py (not deployed)")
+            elif os.path.exists(LOCAL_PAGE):
+                os.remove(LOCAL_PAGE)
         kb = sum(os.path.getsize(p) for _w, _s, p in made) / 1024
         bold = "synthesised bold" if not any(w == 700 for w, _s, _p in faces) else "4 faces"
         print(f"  {page:<18} {title_suffix:<28} {kb:6.0f} KB  ({bold})")
