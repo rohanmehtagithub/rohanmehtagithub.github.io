@@ -91,7 +91,7 @@ PUBS = [
   'Mikhail D. Lukin, Michael J. Gullans',
   'Efficient Fidelity Simulation of High-Rate Magic Distillation Circuits.',
   'https://arxiv.org/abs/2610.03605',
-  'arXiv:2610.03605, 2026.', None),
+  'arXiv:2610.03605, 2026.', '[QIP 2027 Talk]'),
  ('<strong>R.M.</strong>, Varun Menon, Hengyun Zhou, Mikhail D. Lukin, J. Pablo Bonilla Ataides',
   'The Practical Cost of Magic State Cultivation.',
   'https://arxiv.org/abs/2610.06828',
@@ -106,6 +106,10 @@ PUBS = [
   'Single-Shot Magic State Factories for Quantum LDPC Codes.',
   'https://arxiv.org/abs/2610.10731',
   'arXiv:2610.10731, 2026.', None),
+ ('Friederike Butt, Kaavya Sahay, Gefen Baranes, <strong>R.M.</strong>, Mikhail D. Lukin',
+  'Parallel Embedding for Efficient Magic in High-Rate qLDPC Codes.',
+  None,
+  '<em>To appear</em> (2026).', None),
 ]
 
 
