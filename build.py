@@ -108,8 +108,8 @@ PUBS = [
   'arXiv:2610.10731, 2026.', None),
  ('Friederike Butt, Kaavya Sahay, Gefen Baranes, <strong>R.M.</strong>, Mikhail D. Lukin',
   'Parallel Embedding for Efficient Magic in High-Rate qLDPC Codes.',
-  None,
-  '<em>To appear</em> (2026).', None),
+  'https://arxiv.org/abs/2612.17243',
+  'arXiv:2612.17243, 2026.', None),
 ]
 
 
